@@ -19,7 +19,7 @@ github_copilot_architecture_map:
 github_copilot_platform: "{{ ansible_facts.system | lower }}-{{ claude_architecture_map[ansible_facts.architecture] }}"
 github_copilot_archive_ext:
   Linux: tar.gz
-  Darwin: zip
+  Darwin: tar.gz
   Windows: zip
 
 system_local_dir: /usr/local
