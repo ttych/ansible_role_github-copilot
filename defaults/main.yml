@@ -1,0 +1,27 @@
+---
+
+want_github_copilot: no
+
+github_copilot_agent_version:
+
+github_copilot_agent_bin_name: copilot
+github_copilot_agent_repo: github/copilot-cli
+github_copilot_agent_latest_releases_url: "https://api.github.com/repos/{{ github_copilot_agent_repo }}/releases/latest"
+github_copilot_agent_github_download_url: "https://github.com/{{ github_copilot_agent_repo }}/releases/download/v{{ github_copilot_agent_version }}/{{ github_copilot_agent_bin_name }}-{{ ansible_facts.system | lower }}-{{ github_copilot_architecture_map[ansible_facts.architecture] }}.{{ github_copilot_archive_ext[ansible_facts.system] }}"
+github_copilot_agent_install_dir: "{{ system_local_bin_dir }}"
+github_copilot_agent_bin: "{{ github_copilot_agent_install_dir }}/{{ github_copilot_agent_bin_name }}"
+
+github_copilot_architecture_map:
+  x86_64: x64
+  amd64: x64
+  arm64: arm64
+  aarch64: arm64
+github_copilot_platform: "{{ ansible_facts.system | lower }}-{{ claude_architecture_map[ansible_facts.architecture] }}"
+github_copilot_archive_ext:
+  Linux: tar.gz
+  Darwin: zip
+  Windows: zip
+
+system_local_dir: /usr/local
+system_local_bin_dir: "{{ system_local_dir }}/bin"
+system_tmpdir: /tmp

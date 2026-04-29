@@ -1,0 +1,86 @@
+---
+
+- name: ensure install directory
+  ansible.builtin.file:
+    path: "{{ github_copilot_agent_install_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+
+
+- name: check current copilot agent version
+  ansible.builtin.stat:
+    path: "{{ github_copilot_agent_bin }}"
+  register: t_github_copilot_agent_bin
+
+- block:
+
+    - name: get current copilot agent version
+      ansible.builtin.shell:
+        cmd: "{{ github_copilot_agent_bin }} --version | grep 'Copilot CLI' | sed -e 's/^.*\\s\\([0-9.]*[0-9]\\).*$/\\1/g'"
+      register: t_github_copilot_agent_current_version
+      changed_when: no
+
+  when: t_github_copilot_agent_bin.stat.exists
+
+
+- block:
+
+    - name: get latest copilot agent version
+      ansible.builtin.uri:
+        url: "{{ github_copilot_agent_latest_releases_url }}"
+        return_content: yes
+      changed_when: no
+      register: t_github_copilot_agent_latest_version
+
+    - name: set latest claude version
+      ansible.builtin.set_fact:
+        github_copilot_agent_version: "{{ (t_github_copilot_agent_latest_version.content | from_json).tag_name | replace('v', '') }}"
+
+  when: github_copilot_agent_version is not defined or github_copilot_agent_version is none or github_copilot_agent_version == "" or github_copilot_agent_version == "latest"
+
+
+# - debug:
+#     msg: "current: {{ t_github_copilot_agent_current_version }}"
+
+# - debug:
+#     msg: "latest: {{ github_copilot_agent_version }}"
+
+# - debug:
+#     msg: "download url: {{ github_copilot_agent_github_download_url }}"
+
+
+- block:
+
+    - name: download copilot agent archive
+      ansible.builtin.get_url:
+        url: "{{ github_copilot_agent_github_download_url }}"
+        dest: "{{ system_tmpdir }}/{{ github_copilot_agent_bin_name }}.{{ github_copilot_archive_ext[ansible_facts.system] }}"
+        mode: '0644'
+
+    - name: extract copilot agent archive
+      ansible.builtin.unarchive:
+        src: "{{ system_tmpdir }}/{{ github_copilot_agent_bin_name }}.{{ github_copilot_archive_ext[ansible_facts.system] }}"
+        dest: "{{ system_tmpdir }}"
+        remote_src: yes
+        creates: "{{ system_tmpdir }}/copilot"
+
+    - name: "install copilot binary to {{ github_copilot_agent_bin }}"
+      ansible.builtin.copy:
+        src: "{{ system_tmpdir }}/copilot"
+        dest: "{{ github_copilot_agent_bin }}"
+        mode: '0755'
+        owner: root
+        group: root
+        remote_src: yes
+
+    - name: clean up temporary files
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: absent
+      loop:
+        - "{{ system_tmpdir }}/{{ github_copilot_agent_bin_name }}.{{ github_copilot_archive_ext[ansible_facts.system] }}"
+        - "{{ system_tmpdir }}/copilot"
+
+  when: not t_github_copilot_agent_bin.stat.exists or (t_github_copilot_agent_current_version is defined and t_github_copilot_agent_current_version.stdout != github_copilot_agent_version)

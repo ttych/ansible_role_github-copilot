@@ -1,0 +1,12 @@
+---
+
+- block:
+
+    - include_tasks: copilot_agent.yml
+
+  when:
+    - want_github_copilot
+
+- name: set has_github_copilot
+  set_fact:
+    has_github_copilot: "{{ want_github_copilot }}"
